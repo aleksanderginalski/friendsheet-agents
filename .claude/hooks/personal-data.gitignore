@@ -1,0 +1,60 @@
+# --- Personal data: NEVER in any Friendsheet repo (friendsheet-agents/.claude/rules/personal-data.md) ---
+# The same block in all three repos; the source is friendsheet-agents/.claude/hooks/personal-data.gitignore.
+# personal-data-guard.ps1 refuses the same list at every commit. By file type and root folder, not by content.
+# Databases
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-*
+# Backups and archives
+*.age
+*.tar
+*.zip
+*.7z
+*.rar
+*.gz
+# Exports of the old app and the local summary page
+friendsheet_export*.json
+firebase-konto*.json
+*.html
+*.pdf
+# Tables (the photo index, the spreadsheet from the first migration)
+*.csv
+*.tsv
+*.xls
+*.xlsx
+*.ods
+# Photos and videos
+*.jpg
+*.jpeg
+*.png
+*.heic
+*.heif
+*.webp
+*.gif
+*.bmp
+*.tif
+*.tiff
+*.dng
+*.mp4
+*.mov
+# Keys
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+key.properties
+google-services.json
+serviceAccountKey*.json
+*firebase-adminsdk*.json
+# Real-data folders, anchored to the repo root (unanchored `backups/` would also hide code such as
+# lib/backups/)
+/exports/
+/backups/
+/personal-data/
+/real-data/
+# --- end of the personal data block ---
