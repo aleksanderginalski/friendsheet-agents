@@ -29,7 +29,7 @@ Statusy w tabeli: `draft` → `ready` → `in-progress` → `done`. Zmiana zamkn
 | testy · sekcja *Verification* | `qa` |
 | treść `05_DESIGN/`: specyfikacje ekranów i wytyczne stylu. Wartości kolorów żyją w kodzie, wytyczne podają rolę i pomiar | `ui` |
 | treść `04_ARCHITECTURE/` (model danych, format kopii, decyzje) | `planning` przed budową · `docs` przy zamknięciu |
-| `kickoff/GOAL.md` | **nikt** — zamrożone słowa autora |
+| `kickoff/GOAL.md` | **nikt** — zamrożone słowa autora; plik jest tylko na jego komputerze, poza gitem. Nie cytuj go w innych plikach |
 | reszta `kickoff/` | nikt z agentów; zmiana = decyzja autora, zapisuje ją `docs` z datą i powodem |
 | — (nic) | `pm` tylko czyta |
 
