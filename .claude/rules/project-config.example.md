@@ -21,7 +21,7 @@ Fakty, których agenci **nie mogą wymyślać ani zmieniać**. Co w toku — nie
 ```yaml
 app_type: "Android, Flutter, local-first: no backend, no accounts, no analytics, no internet permission"
 flutter_version_pinned: "3.41.1"    # SDK wspólne z innymi aplikacjami autora — NIE aktualizuj globalnego Fluttera bez jego decyzji
-android_package: "⚠️ OPEN — decyzja autora w ISSUE-002"   # po ustaleniu NIGDY nie zmieniać: inna nazwa = inna aplikacja bez danych
+android_package: "com.friendsheet.journal"               # decyzja autora 2026-12-15 (ISSUE-002, D1); NIGDY nie zmieniać: inna nazwa = inna aplikacja bez danych
 old_app_package: "com.friendsheet.app"                    # nowa aplikacja musi mieć inny identyfikator
 old_app: "nietknięta razem z Firebase co najmniej trzy miesiące po przejściu (ISSUE-023); repo tylko do odczytu"
 author_phone: "dostaje wyłącznie wersje z Google Play — build z innym podpisem nie zaktualizuje aplikacji z danymi"
