@@ -8,7 +8,7 @@ w `{vault}/00_START_HERE/DOC_MAP.md` z powodem.
 | Sygnał w pracy | Folder | Co tam trafia |
 |---|---|---|
 | Model danych (ISSUE-003), format kopii, decyzja techniczna, której zmiana byłaby droga | `04_ARCHITECTURE/` | `data-model.md`, format kopii, `decisions/ADR-NNN` (co najmniej trzy opcje, po akceptacji tylko dopisywanie) |
-| Pierwszy projekt wyglądu (ISSUE-008) | `05_DESIGN/` | specyfikacje ekranów; `brand/` na wytyczne stylu i postać przewodnią |
+| Pierwsza specyfikacja ekranu (stało się przy ISSUE-005) | `05_DESIGN/` | specyfikacje ekranów; od ISSUE-008 `brand/` na wytyczne stylu i postać przewodnią |
 | Pierwsze retro | `07_RETRO/` | retro co 10 zamkniętych zadań |
 | Pomysł autora spoza bieżącej pracy | — | wiersz w `BACKLOG.md` → *Parked*, z warunkiem obudzenia |
 
