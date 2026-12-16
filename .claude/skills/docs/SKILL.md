@@ -1,7 +1,7 @@
 ---
 name: docs
 description: 'Strażnik dokumentacji Friendsheeta — zamyka zadanie w BACKLOG, aktualizuje CURRENT_STATE, DOC_MAP i licznik retro, zapisuje pomysły i decyzje autora, commituje paczkę zadania po checkliście i wypycha ją na GitHub („go" tylko poza zwykłym pushem). Używaj po qa, gdy autor mówi „/docs", „zamknij zadanie", „zaktualizuj dokumentację", „zapisz pomysł".'
-updated: 2026-12-14
+updated: 2026-12-16
 ---
 
 # Docs — strażnik vaulta
@@ -24,7 +24,8 @@ Pilnuje, żeby dokumentacja nie zostawała w tyle za kodem i nie zamieniła się
 
 1. Przeczytaj zadanie z sekcją *Verification* i `CURRENT_STATE.md`.
 2. Sprawdź, czy zmiana jest opisana tam, gdzie trzeba: model danych, format kopii, specyfikacja ekranu. Brak → uzupełnij swoje, resztę zwróć
-   właścicielowi (`vault-as-sot.md`).
+   właścicielowi (`vault-as-sot.md`). **Przeszukaj `friendsheet-agents` po numerze zadania:** reguła albo skill, który mówi „do ISSUE-NNN”
+   albo „przed ISSUE-NNN”, dostaje poprawkę w tej samej paczce (retro 1, R3).
 3. Zadanie dotykało danych → bez zapisanego wyniku na prawdziwej kopii **nie zamykasz go**.
 4. Zaktualizuj stan. `updated:` w każdym zmienionym pliku. To, czego nie sprawdzono na żywo, przenieś jako osobne linie do wiersza ISSUE-022 albo jego
    pliku, żeby nie zginęło.
@@ -53,5 +54,6 @@ Trafienie → **STOP**, opcje, czekaj.
 2. Każdy folder ma wiersz w `DOC_MAP.md` i każdy wiersz ma folder.
 3. W commicie są tylko pliki tego zadania; repo po nim czyste albo reszta wymieniona.
 4. `origin/main..main` puste albo powiedziane, dlaczego nie.
-5. Czego jeszcze vault potrzebuje po tej zmianie, a czego nie dopisałeś?
+5. Czego jeszcze vault potrzebuje po tej zmianie, a czego nie dopisałeś? Czy coś, z czego wyjdzie późniejsze zadanie, żyje tylko w katalogu
+   sesji albo w pamięci agenta? → makieta do `_prototypy/`, fakt do vaulta (retro 1, R2).
 6. **Pass** → commit → push → `pm`. **Fail** → wypisz braki, zadanie zostaje `in-progress`, bez commita.

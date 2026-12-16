@@ -45,7 +45,7 @@ updated: YYYY-MM-DD
 [Ekrany do wpisywania: dotknięcia i zmiany klawiatury na typowy wpis — stara aplikacja / ten ekran. Inne: „n/a — ekran do oglądania”.]
 
 ## Style rules applied
-[Reguły z `brand/style.md`, które tu działają. Nowe tokeny: rola · wartość jasna i ciemna · pomiar kontrastu. Przed ISSUE-008: „domyślny Material”.]
+[Reguły z `brand/style.md`, które tu działają. Nowe tokeny: rola · wartość jasna i ciemna · pomiar kontrastu.]
 
 ## Criteria → element
 | Warunek | Element | Jak widać spełnienie |

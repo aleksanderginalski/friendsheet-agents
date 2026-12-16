@@ -41,8 +41,10 @@ po decyzji autora w trzech miejscach: w strażniku, w `.gitignore` i w testach.
 ## Using the lock
 
 - **Odmowa** podaje plik, linię i numer linii listy, nigdy słowo. Popraw miejsce. Nie obchodź i nie zgaduj, o kogo chodzi.
-- **Fałszywe trafienie** (zwykłe słowo, które jest też nazwiskiem): zgłoś autorowi „plik:linia, linia N listy”. Za jego zgodą wpis
-  z listy trafia do `rdzenie-wyjatki.txt` obok i listę buduje się od nowa. Samej listy nie edytuje się ręcznie.
+- **Fałszywe trafienie** (zwykłe słowo, które jest też nazwiskiem): zgłoś autorowi „plik:linia, linia N listy” i tekst **własnej** linii.
+  Za jego zgodą wyjątek dopisuje **agent**: kopiuje wskazane linie listy do `rdzenie-wyjatki.txt` obok po numerze (np. `awk 'NR==N'`),
+  sprawdza tylko ich kształt i nie wypisuje słów, potem buduje listę od nowa i ponawia `git add` (retro 1, R4). Samej listy nie edytuje
+  się ręcznie, a treści nie przerabia się, „żeby przeszło”.
 - **Świeża kopia danych** (ISSUE-023 i każda wcześniejsza) → od razu nowa lista:
   `powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/build-stems.ps1`. Wypisuje same liczby.
 - **New repo** — po `git init` albo świeżym klonie: `… -File .claude/hooks/install-git-hooks.ps1`. Hooki nie są wersjonowane, więc bez tego

@@ -9,7 +9,7 @@ w `{vault}/00_START_HERE/DOC_MAP.md` z powodem.
 |---|---|---|
 | Model danych (ISSUE-003), format kopii, decyzja techniczna, której zmiana byłaby droga | `04_ARCHITECTURE/` | `data-model.md`, format kopii, `decisions/ADR-NNN` (co najmniej trzy opcje, po akceptacji tylko dopisywanie) |
 | Pierwsza specyfikacja ekranu (stało się przy ISSUE-005) | `05_DESIGN/` | specyfikacje ekranów; od ISSUE-008 `brand/` na wytyczne stylu i postać przewodnią |
-| Pierwsze retro | `07_RETRO/` | retro co 10 zamkniętych zadań |
+| Pierwsze retro (stało się 2026-12-16) | `07_RETRO/` | retro co 10 zamkniętych zadań, `RRRR-MM-DD-retro-NN.md` |
 | Pomysł autora spoza bieżącej pracy | — | wiersz w `BACKLOG.md` → *Parked*, z warunkiem obudzenia |
 
 Numer jest etykietą, nie obietnicą: brak `02` i `03` niczego nie oznacza. Nowego folderu spoza tabeli nie zakłada się po cichu —
