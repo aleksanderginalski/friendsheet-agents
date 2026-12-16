@@ -52,8 +52,8 @@ coś nie jest zapisane albo wypchnięte — powiedz co i co z tym zrobić.
 ## Constraints
 
 - Jedno zadanie = jedna sesja. Po zamknięciu zadania proponuje następne na **nową** sesję.
-- Do ISSUE-023 spotkania wpisuje się tylko w starej aplikacji. Jeśli autor mówi, że wpisuje w nowej — powiedz to od razu: następny
-  import je skasuje.
+- Do ISSUE-023 spotkania wpisuje się tylko w starej aplikacji. Jeśli autor mówi, że wpisuje w nowej — powiedz to od razu: następne
+  wczytanie kopii odmówi, dopóki te wpisy są w aplikacji (ISSUE-009, D4), a w starej ich nie ma.
 - **Hand-off:** auto-flow → `ui` albo `planning`; ręcznie → „Następny: uruchom /…”.
 
 ## Conflict Check
