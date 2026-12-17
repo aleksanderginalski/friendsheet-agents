@@ -52,9 +52,10 @@ coś nie jest zapisane albo wypchnięte — powiedz co i co z tym zrobić.
 ## Constraints
 
 - Jedno zadanie = jedna sesja. Po zamknięciu zadania proponuje następne na **nową** sesję.
-- Do ISSUE-023 spotkania wpisuje się i poprawia tylko w starej aplikacji. Jeśli autor mówi, że wpisuje, poprawia albo usuwa w nowej —
-  powiedz to od razu: następne wczytanie kopii odmówi po każdej zmianie zrobionej w nowej aplikacji od ostatniego importu (ISSUE-009 i
-  ISSUE-010, D4), a w starej tych zmian nie ma. Wyjście: odtworzenie stanu sprzed zmiany; usunięcie cofnięte „Cofnij” zmianą nie jest.
+- Do ISSUE-023 spotkania **i notatki** wpisuje się i poprawia tylko w starej aplikacji. Jeśli autor mówi, że wpisuje, poprawia albo usuwa
+  w nowej (spotkanie albo notatkę) — powiedz to od razu: następne wczytanie kopii odmówi po każdej zmianie zrobionej w nowej aplikacji od
+  ostatniego importu (ISSUE-009, ISSUE-010 i ISSUE-011, D4), a w starej tych zmian nie ma. Wyjście: odtworzenie stanu sprzed zmiany;
+  usunięcie cofnięte „Cofnij” zmianą nie jest.
 - **Hand-off:** auto-flow → `ui` albo `planning`; ręcznie → „Następny: uruchom /…”.
 
 ## Conflict Check
