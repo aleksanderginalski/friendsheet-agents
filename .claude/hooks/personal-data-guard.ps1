@@ -30,7 +30,13 @@
       exports    friendsheet_export*.json firebase-konto*.json *.html *.pdf
       tables     *.csv *.tsv *.xls *.xlsx *.ods
       media      *.jpg *.jpeg *.png *.heic *.heif *.webp *.gif *.bmp *.tif *.tiff *.dng *.mp4 *.mov
-                 exception: png/jpg/jpeg/gif/webp under friendsheet-code/android/app/src/main/res/
+                 exception 1: png/jpg/jpeg/gif/webp under friendsheet-code/android/app/src/main/res/
+                 exception 2 (ISSUE-034, README screenshots from the emulator):
+                 friendsheet-code/docs/screenshots/<a-z 0-9 ->.png, no subfolders, when the file is a
+                 PNG of exactly 540 x 1200 -- half the emulator's screen, so neither a photo nor a
+                 full-size screenshot from a phone. The bytes come from the index at a commit, and from
+                 the index AND the disk at `git add` and -ScanTracked: a file swapped on the disk after
+                 `git add` does not slip through.
       keys       *.jks *.keystore *.p12 *.pfx *.pem key.properties google-services.json
                  serviceAccountKey*.json *firebase-adminsdk*.json
       folders    /exports/ /backups/ /personal-data/ /real-data/ at a repo root
@@ -54,7 +60,8 @@
         an inflection that changes the stem;
       - people who are not in the data copy the list was built from;
       - what is already in the history or already pushed; lines removed by earlier commits;
-      - the content of allowed images (a photo saved as an app icon);
+      - the content of allowed images (a photo saved as an app icon; a screenshot with real data
+        scaled to 540 x 1200 -- the author looks at every README screenshot before it is pushed);
       - a commit with --no-verify: command-guard.ps1 refuses it to agents, nothing refuses it to the
         author; a repo outside the three;
       - an edit to this script -- visible in `git diff --cached --stat` before the commit.
@@ -68,7 +75,9 @@
     .ps1 as ANSI.
 
     DIFFERENT FROM GROBING: git hooks besides the Claude hook; JSON, tables, archives and keys on THE
-    LIST; unknown binary = refusal; stems of several words match across lines and JSON keys; =exact words.
+    LIST; unknown binary = refusal; stems of several words match across lines and JSON keys; =exact words;
+    the image exception that looks into the file (Grobing's wreaths, ISSUE-044) reads the index at a
+    commit, not the disk.
 #>
 
 [CmdletBinding()]
@@ -94,6 +103,12 @@ $ShellTools = @('Bash', 'PowerShell')
 $CodeRepo = 'friendsheet-code'
 $UiImageExt = @('png', 'jpg', 'jpeg', 'gif', 'webp')
 $UiImageDir = 'android/app/src/main/res/'
+# README screenshots (ISSUE-034): one name pattern in one folder, case-sensitive, and the PNG header.
+$ShotDir = 'docs/screenshots/'
+$ShotPattern = '^docs/screenshots/[a-z0-9-]+\.png$'
+$ShotWidth = 540
+$ShotHeight = 1200
+$ShotHint = 'zrzut do README: tylko PNG 540 x 1200 w docs/screenshots/, nazwa z malych liter, cyfr i lacznikow (ISSUE-034)'
 $RootFolders = @('exports', 'backups', 'personal-data', 'real-data')
 $KnownBinary = '^(android/gradle/wrapper/gradle-wrapper\.jar|.+\.(ttf|otf))$'
 $HookMarker = 'personal-data-guard'
@@ -227,8 +242,90 @@ function Test-AppImage([string]$RepoName, [string]$RelLower) {
     return $UiImageExt -contains $RelLower.Substring($RelLower.LastIndexOf('.') + 1)
 }
 
+# A README screenshot's place and name (ISSUE-034). Case-sensitive on purpose: the original path.
+function Test-ShotPath([string]$RepoName, [string]$Rel) {
+    return ($RepoName -eq $CodeRepo -and $Rel -cmatch $ShotPattern)
+}
+
+# The PNG signature, then the IHDR chunk (always 13 bytes long) with the width and height, big-endian
+# (PNG specification, 5.2 and 11.2.2). 24 bytes are enough; a photo or a full-size screenshot fails.
+function Test-ShotHeader([byte[]]$Bytes) {
+    if ($null -eq $Bytes -or $Bytes.Length -lt 24) { return $false }
+    $head = @(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52)
+    for ($i = 0; $i -lt $head.Count; $i++) { if ($Bytes[$i] -ne $head[$i]) { return $false } }
+    $width = ([int]$Bytes[16] -shl 24) -bor ([int]$Bytes[17] -shl 16) -bor ([int]$Bytes[18] -shl 8) -bor [int]$Bytes[19]
+    $height = ([int]$Bytes[20] -shl 24) -bor ([int]$Bytes[21] -shl 16) -bor ([int]$Bytes[22] -shl 8) -bor [int]$Bytes[23]
+    return ($width -eq $ShotWidth -and $height -eq $ShotHeight)
+}
+
+# Up to 24 bytes from a stream. `return , $x`: PowerShell would otherwise unroll the array.
+function Read-Head([System.IO.Stream]$Stream) {
+    $buf = New-Object byte[] 24
+    $n = 0
+    while ($n -lt 24) {
+        $r = $Stream.Read($buf, $n, 24 - $n)
+        if ($r -le 0) { break }
+        $n += $r
+    }
+    if ($n -lt 24) { return , [byte[]]@() }
+    return , $buf
+}
+
+# The first bytes of a file on the disk, or $null when there is no such file.
+function Get-DiskHead([string]$FullPath) {
+    if (-not (Test-Path -LiteralPath $FullPath -PathType Leaf)) { return $null }
+    $fs = [System.IO.File]::OpenRead($FullPath)
+    try { return , (Read-Head $fs) }
+    finally { $fs.Dispose() }
+}
+
+# The first bytes of a path's blob in the index, or $null when the index has no such path. Raw bytes:
+# Invoke-Git decodes text, which would break a binary file. GIT_INDEX_FILE (a commit of given paths or
+# `commit -a`) is inherited, so this is the index git is about to commit.
+function Get-IndexHead([string]$Root, [string]$Rel) {
+    $entry = @((Invoke-Git $Root "$GitOpts ls-files -z --stage -- `"$Rel`"").Split([char]0) | Where-Object { $_ }) | Select-Object -First 1
+    if (-not $entry) { return $null }
+    # "<mode> <object> <stage><TAB><path>"
+    $object = $entry.Split(' ')[1]
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = 'git'
+    $psi.Arguments = "-C `"$Root`" cat-file blob $object"
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $true
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $proc = [System.Diagnostics.Process]::Start($psi)
+    $errTask = $proc.StandardError.ReadToEndAsync()
+    $out = $proc.StandardOutput.BaseStream
+    $head = Read-Head $out
+    # the rest is read and dropped, so git never blocks on a full pipe
+    $out.CopyTo([System.IO.Stream]::Null)
+    $proc.WaitForExit()
+    if ($proc.ExitCode -ne 0) { throw "git cat-file blob w $Root zwrocil $($proc.ExitCode): $($errTask.Result)" }
+    return , $head
+}
+
+# A README screenshot passes when every version that could land in a commit is a PNG 540 x 1200.
+# $Source: 'index' -- the pre-commit hook, where git has already decided what goes in; 'all' -- `git add`
+# and -ScanTracked: the index entry AND the file on the disk, each one that exists. No root (a Write
+# before the file exists) -> nothing to read -> no pass.
+function Test-ShotFile([string]$Root, [string]$Rel, [string]$Source) {
+    if (-not $Root) { return $false }
+    $versions = @()
+    $blob = Get-IndexHead $Root $Rel
+    if ($null -ne $blob) { $versions += , $blob }
+    if ($Source -eq 'all') {
+        $disk = Get-DiskHead (Join-Path $Root $Rel)
+        if ($null -ne $disk) { $versions += , $disk }
+    }
+    if ($versions.Count -eq 0) { return $false }
+    foreach ($v in $versions) { if (-not (Test-ShotHeader $v)) { return $false } }
+    return $true
+}
+
 # $Rel: path relative to the repo root, forward slashes. Returns the category or $null.
-function Get-PersonalCategory([string]$RepoName, [string]$Rel) {
+# $Root and $Source only matter for a README screenshot, which is checked by its bytes (Test-ShotFile).
+function Get-PersonalCategory([string]$RepoName, [string]$Rel, [string]$Root = $null, [string]$Source = 'all') {
     $rel = $Rel.ToLowerInvariant()
     $segs = $rel.Split('/')
     if ($segs.Count -gt 1 -and $RootFolders -contains $segs[0]) { return "katalog prawdziwych danych /$($segs[0])/" }
@@ -243,12 +340,19 @@ function Get-PersonalCategory([string]$RepoName, [string]$Rel) {
         $name -match '^serviceaccountkey.*\.json$' -or $name -match 'firebase-adminsdk.*\.json$') { return 'klucz albo haslo' }
     if ($name -match '\.(jpg|jpeg|png|heic|heif|webp|gif|bmp|tif|tiff|dng|mp4|mov)$') {
         if (Test-AppImage $RepoName $rel) { return $null }
+        if (Test-ShotPath $RepoName $Rel) {
+            if (Test-ShotFile $Root $Rel $Source) { return $null }
+            return "zdjecie albo film -- $ShotHint"
+        }
+        if ($RepoName -eq $CodeRepo -and $rel.StartsWith($ShotDir)) { return "zdjecie albo film -- $ShotHint" }
         return 'zdjecie albo film'
     }
     return $null
 }
 
+# Only after Get-PersonalCategory has let the file in: a README screenshot is then a known binary.
 function Test-KnownBinary([string]$RepoName, [string]$Rel) {
+    if (Test-ShotPath $RepoName $Rel) { return $true }
     $rel = $Rel.ToLowerInvariant()
     if (Test-AppImage $RepoName $rel) { return $true }
     return ($RepoName -eq $CodeRepo -and $rel -match $KnownBinary)
@@ -607,10 +711,11 @@ function Add-CommandHits($Matcher, [string]$Command, $GitCalls, [string]$Cwd) {
 
 # --- refusals -----------------------------------------------------------------------------------
 
-function Get-FileFindings($Repo, $Paths) {
+# $Source: where a README screenshot's bytes come from (Test-ShotFile).
+function Get-FileFindings($Repo, $Paths, [string]$Source) {
     foreach ($p in $Paths) {
         $rel = $p -replace '\\', '/'
-        $category = Get-PersonalCategory $Repo.Name $rel
+        $category = Get-PersonalCategory $Repo.Name $rel $Repo.Root $Source
         if ($category) { "  - $($Repo.Name)/$rel ($category)" }
     }
 }
@@ -644,7 +749,7 @@ try {
         $repo = Get-Repos | Where-Object { $_.Norm -eq $norm } | Select-Object -First 1
         if (-not $repo) { Stop-Config "hook wywolany z repo spoza project-config.md: $PreCommit" }
         $state = Get-CommitCandidates $repo.Root $true
-        $found = @(Get-FileFindings $repo $state.Paths)
+        $found = @(Get-FileFindings $repo $state.Paths 'index')
         if ($found.Count -gt 0) { Stop-Files $found }
         Add-RepoContentHits (Get-Stems) $repo $state
         if ($script:HitCount -gt 0) { Stop-Content }
@@ -670,7 +775,7 @@ try {
         foreach ($r in $repos) {
             $paths = @((Invoke-Git $r.Root 'ls-files -z').Split([char]0) | Where-Object { $_ })
             $files += $paths.Count
-            $found += @(Get-FileFindings $r $paths)
+            $found += @(Get-FileFindings $r $paths 'all')
             foreach ($rel in $paths) {
                 Add-PathHit $matcher $r $rel
                 Add-FileHits $matcher $r $rel (Join-Path $r.Root $rel)
@@ -738,7 +843,7 @@ try {
             }
             $state = Get-CommitCandidates $r.Root $false
             $states += [pscustomobject]@{ Repo = $r; State = $state }
-            $found += @(Get-FileFindings $r $state.Paths)
+            $found += @(Get-FileFindings $r $state.Paths 'all')
         }
         if ($found.Count -gt 0) { Stop-Files $found }
 

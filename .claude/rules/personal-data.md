@@ -35,8 +35,16 @@ Ten sam strażnik, `.claude/hooks/personal-data-guard.ps1`, działa w dwóch mie
 | **lista rdzeni** `rdzenie-blokady.txt` w `personal_data_dir` | Pary imię + nazwisko (także odmienione, w JSON-ie i w dwóch liniach), nazwiska, ksywki, pierwsze słowa nazw spotkań, notatek i tematów | samego imienia · krótkiej notatki · osoby spoza kopii · literówki · rdzenia z listy wyjątków |
 | **przegląd przed pierwszym pushem** | Agent czyta każdy plik i pokazuje wątpliwości | — |
 
-Jedyny wyjątek od listy typów: obrazy w `friendsheet-code/android/app/src/main/res/` (ikony). Następny, np. zrzuty do README, dopisuje się
-po decyzji autora w trzech miejscach: w strażniku, w `.gitignore` i w testach.
+Dwa wyjątki od listy typów, oba tylko w `friendsheet-code`:
+
+1. **Ikony:** obrazy w `android/app/src/main/res/` (ISSUE-002).
+2. **Zrzuty do README** w `docs/screenshots/` (ISSUE-034, decyzja autora D3): wyłącznie PNG o wymiarach **540 × 1200**, z nazwą z małych
+   liter, cyfr i łączników, bez podfolderów. Strażnik czyta nagłówek pliku: przy commicie z indeksu, przy `git add` z indeksu i z dysku.
+   Zdjęcie ani pełny zrzut z telefonu nie mają tego rozmiaru. **Treści zrzutu nie czyta nic:** zrzuty robi agent na emulatorze
+   z wymyśloną kopią (`tool/write_fake_copy.dart --showcase`, kroki w README kodu → *Zrzuty w README*), a autor ogląda każdy przed pushem.
+   Zrzut z prawdziwymi danymi celowo przeskalowany do 540 × 1200 przeszedłby.
+
+Następny wyjątek (np. zrzuty do sklepu, ISSUE-022) dopisuje się po decyzji autora w trzech miejscach: w strażniku, w `.gitignore` i w testach.
 
 ## Using the lock
 

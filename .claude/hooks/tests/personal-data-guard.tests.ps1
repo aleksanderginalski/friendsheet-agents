@@ -137,6 +137,17 @@ function Write-TextFile([string]$Path, [string]$Text) {
     [System.IO.File]::WriteAllText($Path, $Text)
 }
 
+# A PNG as far as the guard reads it (ISSUE-034): signature, IHDR with width and height, then a few more
+# bytes (bit depth, colour type, a dummy CRC and padding). -NoSignature: the same bytes without the first 8.
+function Write-PngFile([string]$Path, [int]$Width, [int]$Height, [switch]$NoSignature) {
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null
+    $be = { param([int]$v) @([byte](($v -shr 24) -band 255), [byte](($v -shr 16) -band 255), [byte](($v -shr 8) -band 255), [byte]($v -band 255)) }
+    $bytes = @()
+    if (-not $NoSignature) { $bytes += [byte[]](0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) }
+    $bytes += [byte[]](0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52) + (& $be $Width) + (& $be $Height) + [byte[]](8, 6, 0, 0, 0) + [byte[]](0, 0, 0, 0) + [byte[]](0) * 32
+    [System.IO.File]::WriteAllBytes($Path, [byte[]]$bytes)
+}
+
 # Stages a file and tries a REAL commit. Returns git's result and whether a commit appeared.
 function Invoke-TrialCommit([string]$Repo, [string]$Rel, [string]$Message = 'proba') {
     $before = Get-CommitCount $Repo
@@ -348,6 +359,63 @@ try {
     Assert-Guard 'NotebookEdit' (Invoke-Guard (New-Payload (Join-Path $TmpVault 'x.pdf') -Tool 'NotebookEdit' -Key 'notebook_path')) 2 'eksport'
     Assert-Guard 'Read passes' (Invoke-Guard (New-Payload (Join-Path $TmpCode 'x.db') -Tool 'Read')) 0
 
+    Write-Host "`n[ISSUE-034] README screenshots: only a PNG of 540 x 1200, named a-z 0-9 -, in friendsheet-code/docs/screenshots/"
+    $shots = Join-Path $TmpCode 'docs\screenshots'
+    # a real commit: the pre-commit hook reads the index
+    Write-PngFile (Join-Path $shots '01-lista.png') 540 1200
+    $t = Invoke-TrialCommit $TmpCode 'docs/screenshots/01-lista.png'
+    Assert-True $t.Made 'commit: a PNG 540 x 1200 in docs/screenshots/ is committed' $t.Err
+    foreach ($case in @(
+            @('docs/screenshots/duzy.png', 1080, 2400, 'a full-size phone screenshot (1080 x 2400)'),
+            @('docs/screenshots/zdjecie.png', 4000, 3000, 'a photo saved as PNG'),
+            @('docs/screenshots/obrocony.png', 1200, 540, 'width and height swapped'),
+            @('docs/screenshots/zrzut.jpg', 540, 1200, 'the right size, but .jpg'),
+            @('docs/screenshots/Zrzut-1.png', 540, 1200, 'a capital letter in the name'),
+            @('docs/screenshots/zrzut 1.png', 540, 1200, 'a space in the name'),
+            @('docs/screenshots/a/x.png', 540, 1200, 'a subfolder'),
+            @('docs/x.png', 540, 1200, 'outside docs/screenshots/'))) {
+        Write-PngFile (Join-Path $TmpCode $case[0]) $case[1] $case[2]
+        Assert-CommitRefused "commit refused: $($case[3])" (Invoke-TrialCommit $TmpCode $case[0]) 'zdjecie albo film'
+    }
+    Write-PngFile (Join-Path $shots 'bez-sygnatury.png') 540 1200 -NoSignature
+    Assert-CommitRefused 'commit refused: .png without the PNG signature' (Invoke-TrialCommit $TmpCode 'docs/screenshots/bez-sygnatury.png') 'zrzut do README'
+    Write-TextFile (Join-Path $shots 'pusty.png') ''
+    Assert-CommitRefused 'commit refused: an empty .png' (Invoke-TrialCommit $TmpCode 'docs/screenshots/pusty.png') 'zrzut do README'
+    foreach ($repo in @($TmpVault, $TmpAgents)) {
+        Write-PngFile (Join-Path $repo 'docs\screenshots\01-lista.png') 540 1200
+        Assert-CommitRefused "commit refused: the same PNG in $(Split-Path -Leaf $repo) (exception only in code)" (Invoke-TrialCommit $repo 'docs/screenshots/01-lista.png') 'zdjecie albo film'
+    }
+
+    # the index decides at a commit, not the disk: a photo staged, then swapped on the disk for a good file
+    Write-PngFile (Join-Path $shots 'podmiana.png') 1080 2400
+    $null = Invoke-Git $TmpCode 'add -f -- docs/screenshots/podmiana.png'
+    Write-PngFile (Join-Path $shots 'podmiana.png') 540 1200
+    $before = Get-CommitCount $TmpCode
+    $r = Invoke-Git $TmpCode 'commit -m "proba"' -MayFail
+    Assert-True ((Get-CommitCount $TmpCode) -eq $before -and $r.Err.Contains('podmiana.png')) 'commit refused: 1080 x 2400 in the index, 540 x 1200 on the disk' $r.Err
+    # ... and `git add` (the Claude hook) reads both: a good index with a bad disk is refused too
+    Assert-Guard 'git add hook: bad index, good disk -> refused' (Invoke-Guard (New-ShellPayload 'git add docs')) 2 'podmiana.png'
+    $null = Invoke-Git $TmpCode 'add -f -- docs/screenshots/podmiana.png'
+    Write-PngFile (Join-Path $shots 'podmiana.png') 1080 2400
+    Assert-Guard 'git add hook: good index, bad disk -> refused' (Invoke-Guard (New-ShellPayload 'git add docs')) 2 'podmiana.png'
+    Write-PngFile (Join-Path $shots 'podmiana.png') 540 1200
+    Assert-Guard 'git add hook: good index, good disk -> passes' (Invoke-Guard (New-ShellPayload 'git add docs')) 0
+    $null = Invoke-Git $TmpCode 'rm -q -f --cached -- docs/screenshots/podmiana.png'
+    Remove-Item -LiteralPath (Join-Path $shots 'podmiana.png')
+
+    # the Claude hook at `git add` gives the same answer as pre-commit, before git runs
+    Write-PngFile (Join-Path $shots '02-nowe.png') 540 1200
+    Assert-Guard 'git add hook: an untracked PNG 540 x 1200 passes' (Invoke-Guard (New-ShellPayload 'git add docs/screenshots')) 0
+    Write-PngFile (Join-Path $shots '02-nowe.png') 1080 2400
+    Assert-Guard 'git add hook: an untracked PNG 1080 x 2400 is refused, with the rule' (Invoke-Guard (New-ShellPayload 'git add docs/screenshots')) 2 'tylko PNG 540 x 1200'
+    Remove-Item -LiteralPath (Join-Path $shots '02-nowe.png')
+    # Write: nothing on the disk to read yet, so no pass; other types keep their own refusal
+    Assert-Guard 'Write code docs/screenshots/x.png: refused' (Invoke-Guard (New-Payload (Join-Path $shots 'x.png'))) 2 'zdjecie albo film'
+    Assert-Guard 'Write code docs/screenshots/x.db: a database' (Invoke-Guard (New-Payload (Join-Path $shots 'x.db'))) 2 'baza danych'
+    # a committed screenshot is a known binary: -ScanTracked finds nothing
+    $r = Invoke-Script $Guard '-ScanTracked'
+    Assert-True ($r.Code -eq 0 -and $r.Out -match 'trafien: 0') '-ScanTracked: a tracked screenshot is no hit' $r.Out
+
     Write-Host "`n[shell] only git add / git commit are looked at; -f is refused"
     foreach ($c in @('ls -la', 'git status --short', 'git commit-tree abc', 'git add --dry-run a.md')) { Assert-Guard "passes: $c" (Invoke-Guard (New-ShellPayload $c)) 0 }
     foreach ($c in @('git add -f x.md', 'cd x && git add --force x.md', "git -C `"$TmpCode`" add -f x")) { Assert-Guard "refused: $c" (Invoke-Guard (New-ShellPayload $c)) 2 'git add -f/--force' }
@@ -433,6 +501,10 @@ try {
         Assert-True (-not (Test-Ignored $root 'lib/backups/b.dart')) "$name does not hide lib/backups/"
         $hidden = @($UiImageNames | Where-Object { Test-Ignored $root "android/app/src/main/res/mipmap-hdpi/$_" })
         Assert-True ($hidden.Count -eq $(if ($name -eq 'friendsheet-code') { 0 } else { $UiImageNames.Count })) "$name app images: visible only in friendsheet-code" ($hidden -join ', ')
+        # ISSUE-034: README screenshots -- one type, one folder, only in friendsheet-code
+        Assert-True ((Test-Ignored $root 'docs/screenshots/01-lista.png') -eq ($name -ne 'friendsheet-code')) "$name README screenshot: visible only in friendsheet-code"
+        $stillHidden = @('docs/screenshots/x.jpg', 'docs/screenshots/x.webp', 'docs/screenshots/x.db', 'docs/screenshots/a/x.png', 'docs/x.png') | Where-Object { -not (Test-Ignored $root $_) }
+        Assert-True ($stillHidden.Count -eq 0) "$name hides everything else around the screenshots" ($stillHidden -join ', ')
     }
 }
 finally {
