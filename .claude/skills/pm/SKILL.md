@@ -52,10 +52,11 @@ coś nie jest zapisane albo wypchnięte — powiedz co i co z tym zrobić.
 ## Constraints
 
 - Jedno zadanie = jedna sesja. Po zamknięciu zadania proponuje następne na **nową** sesję.
-- Do ISSUE-023 spotkania, notatki, osoby (ksywki, daty urodzin), pary, grupy **oraz aktywności** wpisuje się i poprawia tylko w starej
-  aplikacji. Jeśli autor mówi, że wpisuje, poprawia albo usuwa w nowej (spotkanie, notatkę, osobę, ksywkę, datę urodzin, parę, grupę,
-  jej skład albo ikonę, aktywność — także łączy dwie) — powiedz to od razu: następne wczytanie kopii odmówi po każdej zmianie zrobionej
-  w nowej aplikacji od ostatniego importu (ISSUE-009–ISSUE-014, D4), a w starej tych zmian nie ma. Wyjście: odtworzenie stanu sprzed zmiany;
+- Do ISSUE-023 spotkania, notatki, osoby (ksywki, daty urodzin), pary, grupy, aktywności **oraz tematy do rozmowy** wpisuje się
+  i poprawia tylko w starej aplikacji. Jeśli autor mówi, że wpisuje, poprawia albo usuwa w nowej (spotkanie, notatkę, osobę, ksywkę, datę
+  urodzin, parę, grupę, jej skład albo ikonę, aktywność — także łączy dwie, temat — także odhacza go w pytaniu po spotkaniu) — powiedz to
+  od razu: następne wczytanie kopii odmówi po każdej zmianie zrobionej w nowej aplikacji od ostatniego importu (ISSUE-009–ISSUE-015, D4),
+  a w starej tych zmian nie ma. Wyjście: odtworzenie stanu sprzed zmiany;
   zmiana cofnięta „Cofnij” zmianą nie jest.
 - **Hand-off:** auto-flow → `ui` albo `planning`; ręcznie → „Następny: uruchom /…”.
 
