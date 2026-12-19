@@ -57,7 +57,9 @@ coś nie jest zapisane albo wypchnięte — powiedz co i co z tym zrobić.
   urodzin, parę, grupę, jej skład albo ikonę, aktywność — także łączy dwie, temat — także odhacza go w pytaniu po spotkaniu) — powiedz to
   od razu: następne wczytanie kopii odmówi po każdej zmianie zrobionej w nowej aplikacji od ostatniego importu (ISSUE-009–ISSUE-015, D4),
   a w starej tych zmian nie ma. Wyjście: odtworzenie stanu sprzed zmiany;
-  zmiana cofnięta „Cofnij” zmianą nie jest.
+  zmiana cofnięta „Cofnij” zmianą nie jest. **Zdjęcia** (ISSUE-017, D1 = a) dodaje się tylko w nowej — stara ich nie ma — ale do przejścia
+  zdjęcie przy prawdziwym spotkaniu albo osobie też zatrzymuje wczytanie kopii; przestaje dopiero po usunięciu zdjęcia, gdy sprzątanie
+  zabierze jego plik (przed następną kopią albo przy starcie). Powiedz to, zanim autor doda pierwsze.
 - **Hand-off:** auto-flow → `ui` albo `planning`; ręcznie → „Następny: uruchom /…”.
 
 ## Conflict Check
